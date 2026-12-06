@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two Back Letters</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain, quick, a game referee.
+   IDEA: a scoreboard that checks each call against the one two places back.
+   PICTURE: the big current letter tile with a line linking it to its comparison letter.
+   COLOUR and TYPE: deep green field, white ink, lime for match, coral for fail. Archivo.
+   LAYOUT: tile on top, history strip, then the letter pad and controls. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f2,#0e1a14);--card:light-dark(#ffffff,#16261d);--ink:light-dark(#10201a,#eef5ef);--mute:light-dark(#5d6d64,#9db1a5);--line:light-dark(#dbe4dd,#24382c);--ok:#2f9e44;--okbg:light-dark(#e3f6e6,#163b21);--bad:#e0483e;--badbg:light-dark(#fde7e5,#3d1b18);--acc:light-dark(#0f5132,#7ee2a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:720px;margin:0 auto;padding:clamp(18px,4vw,40px) 16px 40px}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+h1{font-size:clamp(26px,6vw,38px);line-height:1.05;margin:0 0 6px;font-weight:900;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 18px}
+</style>
+<h1>Two back</h1>
+<p class="sub">Say or tap a letter. Each one is checked against the letter from two turns ago.</p>
+
+<style>
+.stage{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center}
+.tile{width:clamp(120px,32vw,170px);aspect-ratio:1;border-radius:18px;display:grid;place-items:center;font-size:clamp(72px,20vw,110px);font-weight:900;background:var(--bg);border:3px solid var(--line);transition:background .2s,border-color .2s}
+.tile.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.tile.bad{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.tile.pop{animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.85)}to{transform:scale(1)}}
+.verdict{font-size:clamp(24px,5vw,32px);font-weight:900;line-height:1.1;margin:0 0 6px}
+.why{color:var(--mute);margin:0 0 14px}
+.score{display:flex;gap:18px;flex-wrap:wrap;font-weight:700}
+.score span b{font-size:22px;display:block}
+.score .o b{color:var(--ok)}.score .x b{color:var(--bad)}
+@media(max-width:520px){.stage{grid-template-columns:1fr;justify-items:center;text-align:center}.score{justify-content:center}}
+</style>
+<section class="stage" aria-live="polite">
+  <div class="tile" id="tile">?</div>
+  <div>
+    <p class="verdict" id="verdict">Ready</p>
+    <p class="why" id="why">The first two letters are free. Checking starts at the third.</p>
+    <div class="score">
+      <span class="o"><b id="sOk">0</b>matches</span>
+      <span class="x"><b id="sBad">0</b>fails</span>
+      <span><b id="sAll">0</b>letters</span>
+    </div>
+  </div>
+</section>
+
+<style>
+.hist{margin:18px 0 0;display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;min-height:64px}
+.h{flex:none;width:46px;height:52px;border-radius:10px;display:grid;place-items:center;font-weight:900;font-size:22px;background:var(--card);border:2px solid var(--line);position:relative}
+.h.ok{border-color:var(--ok);color:var(--ok)}.h.bad{border-color:var(--bad);color:var(--bad)}
+.h.cmp{outline:3px dashed var(--acc);outline-offset:2px}
+.h small{position:absolute;bottom:-1px;font-size:10px;font-weight:500;color:var(--mute)}
+.empty{color:var(--mute);align-self:center}
+</style>
+<div class="hist" id="hist"><span class="empty">Your letters will line up here.</span></div>
+
+<style>
+.ctrl{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 14px}
+.btn{min-height:48px;padding:0 20px;border-radius:12px;border:2px solid var(--ink);background:var(--card);color:var(--ink);font-weight:700}
+.btn.main{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.btn.live{background:var(--bad);border-color:var(--bad);color:#fff}
+.note{font-size:14px;color:var(--mute);margin:0 0 16px}
+.heard{font-size:14px;color:var(--mute);min-height:21px;margin:0 0 10px}
+.pad{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.pad button{min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:18px}
+.pad button:active{background:var(--line)}
+@media(max-width:420px){.pad{grid-template-columns:repeat(6,minmax(0,1fr))}}
+</style>
+<div class="ctrl">
+  <button class="btn main" id="mic">Start listening</button>
+  <button class="btn" id="reset">Reset</button>
+</div>
+<p class="heard" id="heard"></p>
+<p class="note" id="note">Tap a letter below or type it on your keyboard. Voice works where your browser allows the microphone.</p>
+<div class="pad" id="pad"></div>
+
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const hist=[];let ok=0,bad=0;
+
+function add(L){
+  const i=hist.length;let res='free';
+  if(i>=2) res = L===hist[i-2].L ? 'ok':'bad';
+  if(res==='ok')ok++; if(res==='bad')bad++;
+  hist.push({L,res});
+  render();
+}
+function render(){
+  const t=$('tile');const last=hist[hist.length-1];
+  t.className='tile';
+  if(!last){t.textContent='?';$('verdict').textContent='Ready';$('why').textContent='The first two letters are free. Checking starts at the third.';}
+  else{
+    void t.offsetWidth;t.classList.add('pop');
+    t.textContent=last.L;
+    const n=hist.length;
+    if(last.res==='free'){$('verdict').textContent='Noted';$('why').textContent=n===1?'First letter. Nothing to compare yet.':'Second letter. Nothing two back yet.';}
+    else{
+      const prev=hist[n-3].L;
+      t.classList.add(last.res);
+      $('verdict').textContent=last.res==='ok'?'Match':'Fail';
+      $('why').textContent=last.res==='ok'?`${last.L} matches ${prev} from two back.`:`${last.L} doesn't match ${prev} from two back.`;
+    }
+  }
+  $('sOk').textContent=ok;$('sBad').textContent=bad;$('sAll').textContent=hist.length;
+  const h=$('hist');
+  if(!hist.length){h.innerHTML='<span class="empty">Your letters will line up here.</span>';return}
+  const cmp=hist.length>=3?hist.length-3:-1;
+  h.innerHTML=hist.map((x,i)=>`<div class="h ${x.res==='free'?'':x.res}${i===cmp?' cmp':''}">${x.L}<small>${i+1}</small></div>`).join('');
+  h.scrollLeft=h.scrollWidth;
+}
+function reset(){hist.length=0;ok=0;bad=0;$('heard').textContent='';render()}
+
+$('pad').innerHTML='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c=>`<button data-l="${c}" aria-label="Letter ${c}">${c}</button>`).join('');
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)add(b.dataset.l)});
+$('reset').addEventListener('click',reset);
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(/^[a-z]$/i.test(e.key)){add(e.key.toUpperCase());e.preventDefault()}
+});
+
+/* spoken letter names -> letters */
+const names={a:'A',ay:'A',eh:'A',b:'B',bee:'B',be:'B',c:'C',see:'C',sea:'C',si:'C',d:'D',dee:'D',e:'E',ee:'E',f:'F',ef:'F',eff:'F',g:'G',gee:'G',ji:'G',h:'H',aitch:'H',haitch:'H',age:'H',i:'I',eye:'I',aye:'I',j:'J',jay:'J',k:'K',kay:'K',okay:'K',l:'L',el:'L',ell:'L',m:'M',em:'M',n:'N',en:'N',o:'O',oh:'O',owe:'O',p:'P',pee:'P',pea:'P',q:'Q',queue:'Q',cue:'Q',kew:'Q',r:'R',are:'R',our:'R',s:'S',ess:'S',es:'S',t:'T',tee:'T',tea:'T',u:'U',you:'U',v:'V',vee:'V',w:'W',x:'X',ex:'X',y:'Y',why:'Y',wye:'Y',z:'Z',zed:'Z',zee:'Z'};
+function parse(text){
+  const out=[];const w=text.toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).filter(Boolean);
+  for(let i=0;i<w.length;i++){
+    if(w[i]==='double'&&(w[i+1]==='you'||w[i+1]==='u')){out.push('W');i++;continue}
+    if(w[i]==='letter')continue;
+    if(names[w[i]])out.push(names[w[i]]);
+  }
+  return out;
+}
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,on=false;
+function setMic(state){on=state;const b=$('mic');b.textContent=on?'Stop listening':'Start listening';b.classList.toggle('live',on);b.classList.toggle('main',!on)}
+function noVoice(msg){setMic(false);$('note').textContent=msg}
+if(!SR){$('mic').disabled=true;$('mic').textContent='Voice not supported here';noVoice("This browser doesn't offer speech recognition. Tap or type letters instead, or open the page in Chrome.")}
+else{
+  $('mic').addEventListener('click',()=>{
+    if(on){on=false;try{rec&&rec.stop()}catch(e){}setMic(false);return}
+    try{
+      rec=new SR();rec.lang='en-US';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;
+      const done={}; /* letters already counted per result slot, so interim words fire at once without double counting */
+      rec.onresult=ev=>{
+        for(let i=ev.resultIndex;i<ev.results.length;i++){
+          const said=ev.results[i][0].transcript;const ls=parse(said);
+          const seen=done[i]||0;
+          for(let k=seen;k<ls.length;k++)add(ls[k]);
+          done[i]=Math.max(seen,ls.length);
+          $('heard').textContent=`Heard "${said.trim()}"`;
+        }
+      };
+      rec.onstart=()=>{for(const k in done)delete done[k]};
+      rec.onerror=ev=>{
+        if(ev.error==='not-allowed'||ev.error==='service-not-allowed')noVoice('The microphone is blocked in this view. Open the page in its own browser tab and allow the mic, or tap and type letters instead.');
+        else if(ev.error!=='no-speech'&&ev.error!=='aborted')$('heard').textContent='Voice error: '+ev.error;
+      };
+      rec.onend=()=>{if(on){try{rec.start()}catch(e){setMic(false)}}};
+      rec.start();setMic(true);$('heard').textContent='Listening…';
+    }catch(e){noVoice('Voice could not start here. Tap or type letters instead.')}
+  });
+}
+render();
+}
+</script>
+</body>
+</html>
