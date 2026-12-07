@@ -138,11 +138,16 @@ document.addEventListener('keydown',e=>{
 /* spoken letter names -> letters */
 const names={a:'A',ay:'A',eh:'A',b:'B',bee:'B',be:'B',c:'C',see:'C',sea:'C',si:'C',d:'D',dee:'D',e:'E',ee:'E',f:'F',ef:'F',eff:'F',g:'G',gee:'G',ji:'G',h:'H',aitch:'H',haitch:'H',age:'H',i:'I',eye:'I',aye:'I',j:'J',jay:'J',k:'K',kay:'K',okay:'K',l:'L',el:'L',ell:'L',m:'M',em:'M',n:'N',en:'N',o:'O',oh:'O',owe:'O',p:'P',pee:'P',pea:'P',q:'Q',queue:'Q',cue:'Q',kew:'Q',r:'R',are:'R',our:'R',s:'S',ess:'S',es:'S',t:'T',tee:'T',tea:'T',u:'U',you:'U',v:'V',vee:'V',w:'W',x:'X',ex:'X',y:'Y',why:'Y',wye:'Y',z:'Z',zed:'Z',zee:'Z'};
 function parse(text){
-  const out=[];const w=text.toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).filter(Boolean);
-  for(let i=0;i<w.length;i++){
-    if(w[i]==='double'&&(w[i+1]==='you'||w[i+1]==='u')){out.push('W');i++;continue}
-    if(w[i]==='letter')continue;
-    if(names[w[i]])out.push(names[w[i]]);
+  const out=[];
+  /* join dotted or hyphenated runs like "A.F.C." or "A-F-C" into one token first */
+  const raw=text.replace(/([A-Za-z])[.\-](?=[A-Za-z])/g,'$1').replace(/[^A-Za-z\s]/g,' ').split(/\s+/).filter(Boolean);
+  for(let i=0;i<raw.length;i++){
+    const t=raw[i],w=t.toLowerCase(),nx=(raw[i+1]||'').toLowerCase();
+    if(w==='double'&&(nx==='you'||nx==='u')){out.push('W');i++;continue}
+    if(w==='letter')continue;
+    /* the speech engine often glues quick letters into one capitalised block, e.g. "AFC" — split it */
+    if(t.length>1&&t===t.toUpperCase()){for(const c of t)out.push(c);continue}
+    if(names[w])out.push(names[w]);
   }
   return out;
 }
